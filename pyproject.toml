@@ -4,7 +4,27 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy",
+    "einops",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+# Environnement local léger pour le LSP (Pyright / Basedpyright)
+lsp = [
+    "torch>=2.5.0",
+    "torchvision",
+]
+
+# Environnement complet pour le cluster (GPU + logging + visualisation)
+cluster = [
+    "torch>=2.5.0",
+    "torchvision",
+    "wandb",
+    "matplotlib",
+    "pillow",
+]
 
 [project.scripts]
 flow-matching-paper-implementation = "flow_matching_paper_implementation:main"
@@ -12,3 +32,32 @@ flow-matching-paper-implementation = "flow_matching_paper_implementation:main"
 [build-system]
 requires = ["uv_build>=0.12.20,<0.13.0"]
 build-backend = "uv_build"
+
+# --- Routage PyTorch CPU (LSP) vs CUDA (Cluster) ---
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cpu", extra = "lsp" },
+  { index = "pytorch-cu124", extra = "cluster" },
+]
+torchvision = [
+  { index = "pytorch-cpu", extra = "lsp" },
+  { index = "pytorch-cu124", extra = "cluster" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv]
+conflicts = [
+    [
+        { extra = "lsp" },
+        { extra = "cluster" },
+    ]
+]
