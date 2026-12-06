@@ -4,6 +4,7 @@ import torch
 import math
 
 
+#https://discuss.pytorch.org/t/how-to-compute-jacobian-matrix-in-pytorch/14968/13
 def divergence(model, x, t):
     x = x.detach().requires_grad_(True)
     v, _ = model(x, t)
