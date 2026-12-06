@@ -15,6 +15,7 @@ class Trainer:
         self.train_loader = infinite_loader(
             build_loader(
                 batch_size=config.batch_size,
+                dist="gmm",
                 shuffle=True,
                 n_samples=10000,
                 seed=config.seed,
