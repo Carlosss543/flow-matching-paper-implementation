@@ -2,6 +2,10 @@ import torch
 from src.flow_matching_paper_implementation.config import TrainConfig, MLPConfig
 from src.flow_matching_paper_implementation.trainer import Trainer
 from src.flow_matching_paper_implementation.inference import euler
+from src.flow_matching_paper_implementation.utils import (
+    plot_density,
+    plot_densities_over_time,
+)
 
 config = TrainConfig()
 model_config = MLPConfig()
@@ -20,3 +24,5 @@ target_cov = torch.tensor([[5.0, 2.0], [2.0, 5.0]])
 
 print(f"empirical mean {mean}\n empirical cov {cov}")
 print(f"target mean {target_mean}\n target cov {target_cov}")
+
+plot_densities_over_time(trainer.model)
