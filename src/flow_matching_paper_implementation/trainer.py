@@ -1,3 +1,5 @@
+import math
+
 from torch.optim import AdamW
 import torch
 
@@ -28,26 +30,53 @@ class Trainer:
             seed=config.seed + 1,
         )
 
-    def initial_distribution(self, batch_size, dim, name="N01"):
-        if name == "N01":
-            return torch.randn((batch_size, dim), device=self.device)
+    def initial_distribution(self, batch_size, dim, name="OT"):
+        return torch.randn((batch_size, dim), device=self.device)
 
     def conditional_flow(self, x, x1, t, name="OT"):
         sigma_min = self.config.sigma_min
+        sigma_max = self.config.sigma_max
         if name == "OT":
             return (1 - (1 - sigma_min) * t) * x + t * x1
+        if name == "VE":
+            return sigma_min * (sigma_max / sigma_min) ** (1 - t) * x + x1
+        if name == "VP":
+            # these formulas are ai generated but they are good, but maybe
+            # rewrite it
+            beta_min = self.config.beta_min
+            beta_max = self.config.beta_max
+            s = 1. - t
+            T_s = beta_min * s + 0.5 * (beta_max - beta_min) * (s ** 2)
+            alpha_s = torch.exp(-0.5 * T_s)
+            sigma_s = torch.sqrt(torch.clamp(1.0 - alpha_s ** 2, min=1e-8))
+            return  sigma_s * x + alpha_s * x1
 
-    def path(self, x0, x1, name="OT"):
+    def conditional_field(self, x0, x1, t, name="OT"):
         sigma_min = self.config.sigma_min
+        sigma_max = self.config.sigma_max
         if name == "OT":
             return x1 - (1 - sigma_min) * x0
+        if name == "VE":
+            sigma_1_t = sigma_min * (sigma_max / sigma_min) ** (1 - t)
+            return -1.0 * math.log(sigma_max / sigma_min) * sigma_1_t * x0
+        if name == "VP":
+            beta_min = self.config.beta_min
+            beta_max = self.config.beta_max
+            s = 1. - t
+            beta_s = beta_min + s * (beta_max - beta_min)
+            T_s = beta_min * s + 0.5 * (beta_max - beta_min) * (s ** 2)
+            alpha_s = torch.exp(-0.5 * T_s)
+            sigma_s = torch.sqrt(torch.clamp(1.0 - alpha_s ** 2, min=1e-8))
+            return 0.5 * beta_s * (alpha_s * x1 - (alpha_s ** 2 / sigma_s) * x0)
+
 
     def step_loss(self, x1):
+        name = self.config.name
         B, T = x1.size()
         t = torch.rand((B, 1), device=self.device)
-        x0 = self.initial_distribution(B, T, "N01")
-        target = self.path(x0, x1)
-        flow = self.conditional_flow(x0, x1, t)
+        x0 = self.initial_distribution(B, T)
+        target = self.conditional_field(x0, x1, t, name=name)
+        flow = self.conditional_flow(x0, x1, t, name=name)
         pred, loss = self.model(flow, t, target)
         return pred, loss
 

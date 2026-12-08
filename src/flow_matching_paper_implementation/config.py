@@ -14,4 +14,8 @@ class TrainConfig:
     batch_size: int = 256
     n_steps: int = 3000
     sigma_min: float = 1e-4
+    sigma_max: float = 10.
+    beta_min: float = 0.1
+    beta_max: float = 10.
     seed: int = 0
+    name: str = "OT"
